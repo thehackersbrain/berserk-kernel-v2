@@ -33,8 +33,8 @@
 # ------------------------------------------------------------------------------
 
 pkgbase=berserk-kernel
-_major=7.3
-_minor=10
+_major=7.4
+_minor=0
 _tagrel=1
 pkgver=${_major}.${_minor}.${_tagrel}
 pkgrel=1
@@ -78,10 +78,10 @@ validpgpkeys=(
   E18447AC260021D31F3FF6C4C8A2A4774B8B63C4 # Eric Naim <dnaim@cachyos.org>
   E8B9AA39F054E30E8290D492C3C4820857F654FE # Peter Jung <admin@ptr1337.dev>
 )
-sha256sums=('b894c1f27a8698f5679a2e2b92f5cba5474be528d4511257f7e09dbef83d978a'
+sha256sums=('b7e92da8c0717a78ebef3587a63ab285f7b4ee13b1d812fadcd49f80d6ce3c04'
             'SKIP'
-            '32b3c2004bf8640a1a280f0ceeab7a434765eb4d246cb81911ecff112dde6f50'
-            '897648e66fbd31bd02f4a5c90fd0eaa30af21b853ddbf48d68a23a1c441687dc')
+            '48eb5d0298fbed4823bd4d5c37a82f681c220d533dee4fcc671f51521ee5464e'
+            '6c9002da1f726f40f4e56be2565d343e72b15c20b99f2a2edc55d0e48815ccaf')
 
 export KBUILD_BUILD_HOST=berserkarch
 export KBUILD_BUILD_USER="$pkgbase"
