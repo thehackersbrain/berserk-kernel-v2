@@ -9,14 +9,19 @@
 : "${_cc_harder:=yes}"
 
 ### Transparent Hugepages
-# 'always' or 'madvise'
-: "${_hugepage:=always}"
+# 'always' or 'madvise' (madvise saves memory with many programs open)
+: "${_hugepage:=madvise}"
+
+### CPU target: generic_v1 (any x86-64 CPU), generic_v2, generic_v3, generic_v4,
+### zen4 or native. The package is shared, so keep generic_v1 for releases:
+### native only boots reliably on CPUs like the build machine's.
+: "${_processor_opt:=generic_v1}"
 
 ### Tick rate: 100, 250, 300, 500, 600, 750, 1000
 : "${_HZ_ticks:=1000}"
 
 ### Tick type: periodic, idle, full
-: "${_tickrate:=full}"
+: "${_tickrate:=idle}"
 
 ### Preempt type: full, lazy
 : "${_preempt:=full}"
@@ -37,7 +42,7 @@ _major=7.4
 _minor=0
 _tagrel=1
 pkgver=${_major}.${_minor}.${_tagrel}
-pkgrel=1
+pkgrel=2
 _srcname=cachyos-${_major}.${_minor}-${_tagrel}
 pkgdesc='The Berserk Kernel — CachyOS base with BORE + sched-ext and berserk tuning'
 arch=(x86_64)
@@ -73,15 +78,19 @@ source=(
   "https://github.com/CachyOS/linux/releases/download/${_srcname}/${_srcname}.tar.gz.asc"
   "https://raw.githubusercontent.com/CachyOS/linux-cachyos/refs/heads/master/linux-cachyos-bore/config"
   "${_patchsource}/sched/0001-bore-cachy.patch"
+  "berserk.config"
+  # Our own patches go here too, e.g. "berserk-0001-name.patch"
 )
 validpgpkeys=(
   E18447AC260021D31F3FF6C4C8A2A4774B8B63C4 # Eric Naim <dnaim@cachyos.org>
   E8B9AA39F054E30E8290D492C3C4820857F654FE # Peter Jung <admin@ptr1337.dev>
+  FA8F4EED8E0A3C02E087A18E886DC30D41BCA90F # Peter Jung <ptr1337@cachyos.org>
 )
 sha256sums=('b7e92da8c0717a78ebef3587a63ab285f7b4ee13b1d812fadcd49f80d6ce3c04'
             'SKIP'
             '48eb5d0298fbed4823bd4d5c37a82f681c220d533dee4fcc671f51521ee5464e'
-            '6c9002da1f726f40f4e56be2565d343e72b15c20b99f2a2edc55d0e48815ccaf')
+            '6c9002da1f726f40f4e56be2565d343e72b15c20b99f2a2edc55d0e48815ccaf'
+            '09b9e039bb6307e20c0a5492776716aae372e0652ebb87ee78bc79e004bada19')
 
 export KBUILD_BUILD_HOST=berserkarch
 export KBUILD_BUILD_USER="$pkgbase"
@@ -110,19 +119,20 @@ prepare() {
     patch -Np1 <"../$src"
   done
 
-  # Apply berserk-specific patches on top if any exist
-  if compgen -G "../patches/*.patch" >/dev/null 2>&1; then
-    for p in ../patches/*.patch; do
-      echo "Applying berserk patch $(basename "$p")..."
-      patch -Np1 <"$p"
-    done
-  fi
-
   echo "Setting config..."
   cp ../config .config
 
-  ### CPU optimization — native by default
-  scripts/config -d GENERIC_CPU -d MZEN4 -e X86_NATIVE_CPU
+  ### CPU target
+  case "$_processor_opt" in
+  generic_v[1-4])
+    scripts/config -e GENERIC_CPU -d MZEN4 -d X86_NATIVE_CPU \
+      --set-val X86_64_VERSION "${_processor_opt#generic_v}"
+    ;;
+  zen4) scripts/config -d GENERIC_CPU -e MZEN4 -d X86_NATIVE_CPU ;;
+  native) scripts/config -d GENERIC_CPU -d MZEN4 -e X86_NATIVE_CPU ;;
+  *) _die "Invalid _processor_opt value: $_processor_opt" ;;
+  esac
+  echo "CPU target: $_processor_opt"
 
   ### CachyOS config tuning
   if [ "$_cachy_config" = "yes" ]; then
@@ -204,14 +214,24 @@ prepare() {
   esac
   echo "THP: $_hugepage"
 
-  ### Merge berserk config fragment on top if exists
-  if [ -f ../berserk.config ]; then
-    echo "Merging berserk.config fragment..."
-    ./scripts/kconfig/merge_config.sh -m .config ../berserk.config
-  fi
+  ### Merge berserk config fragment on top
+  echo "Merging berserk.config fragment..."
+  ./scripts/kconfig/merge_config.sh -m .config ../berserk.config
 
   echo "Rewriting configuration..."
   make olddefconfig
+
+  ### Stop if a berserk.config line or the CPU target got lost
+  local line
+  while read -r line; do
+    [[ $line = CONFIG_* || $line = '# CONFIG_'*' is not set' ]] || continue
+    grep -qxF -- "$line" .config || _die "berserk.config option not applied: $line"
+  done <../berserk.config
+  if [[ $_processor_opt = generic_v* ]]; then
+    grep -qx "CONFIG_X86_64_VERSION=${_processor_opt#generic_v}" .config ||
+      _die "Kernel is not a $_processor_opt build"
+  fi
+
   diff -u ../config .config || :
 
   make -s kernelrelease >version
@@ -225,7 +245,7 @@ build() {
 }
 
 _package() {
-  pkgdesc="The $pkgdesc kernel and modules"
+  pkgdesc="$pkgdesc (kernel and modules)"
   depends=(
     coreutils
     initramfs
@@ -239,7 +259,10 @@ _package() {
   )
   provides=(
     KSMBD-MODULE
+    ADIOS-MODULE
     NTSYNC-MODULE
+    V4L2LOOPBACK-MODULE
+    VHBA-MODULE
     VIRTUALBOX-GUEST-MODULES
     WIREGUARD-MODULE
   )
@@ -259,7 +282,7 @@ _package() {
 }
 
 _package-headers() {
-  pkgdesc="Headers and scripts for building modules for the $pkgdesc kernel"
+  pkgdesc="Headers and scripts for building modules for the Berserk Kernel"
   depends=(
     binutils
     glibc
@@ -312,6 +335,13 @@ _package-headers() {
   fi
   if compgen -G "rust/*.so" >/dev/null; then
     install -Dt "$builddir/rust" rust/*.so
+  fi
+
+  if [ -d rust/kernel ]; then
+    local _gen
+    while IFS= read -rd '' _gen; do
+      install -Dm644 "$_gen" "$builddir/$_gen"
+    done < <(find rust -type f -name 'generated_*.rs' -print0)
   fi
 
   echo "Installing unstripped VDSO..."

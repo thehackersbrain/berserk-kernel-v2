@@ -11,3 +11,4 @@ localversion.20-pkgname
 .SRCINFO
 *.patch
 config
+!berserk-*.patch
