@@ -40,9 +40,9 @@
 pkgbase=berserk-kernel
 _major=7.4
 _minor=0
-_tagrel=1
+_tagrel=3
 pkgver=${_major}.${_minor}.${_tagrel}
-pkgrel=2
+pkgrel=1
 _srcname=cachyos-${_major}.${_minor}-${_tagrel}
 pkgdesc='The Berserk Kernel — CachyOS base with BORE + sched-ext and berserk tuning'
 arch=(x86_64)
@@ -86,7 +86,7 @@ validpgpkeys=(
   E8B9AA39F054E30E8290D492C3C4820857F654FE # Peter Jung <admin@ptr1337.dev>
   FA8F4EED8E0A3C02E087A18E886DC30D41BCA90F # Peter Jung <ptr1337@cachyos.org>
 )
-sha256sums=('b7e92da8c0717a78ebef3587a63ab285f7b4ee13b1d812fadcd49f80d6ce3c04'
+sha256sums=('ed2a7d3e73aa5a2dcb4247deff527991af698cfe6e6b8650497c666fb49473f1'
             'SKIP'
             '48eb5d0298fbed4823bd4d5c37a82f681c220d533dee4fcc671f51521ee5464e'
             '6c9002da1f726f40f4e56be2565d343e72b15c20b99f2a2edc55d0e48815ccaf'
