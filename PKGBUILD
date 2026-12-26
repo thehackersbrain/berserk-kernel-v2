@@ -40,7 +40,7 @@
 pkgbase=berserk-kernel
 _major=7.4
 _minor=0
-_tagrel=3
+_tagrel=4
 pkgver=${_major}.${_minor}.${_tagrel}
 pkgrel=1
 _srcname=cachyos-${_major}.${_minor}-${_tagrel}
@@ -86,7 +86,7 @@ validpgpkeys=(
   E8B9AA39F054E30E8290D492C3C4820857F654FE # Peter Jung <admin@ptr1337.dev>
   FA8F4EED8E0A3C02E087A18E886DC30D41BCA90F # Peter Jung <ptr1337@cachyos.org>
 )
-sha256sums=('ed2a7d3e73aa5a2dcb4247deff527991af698cfe6e6b8650497c666fb49473f1'
+sha256sums=('d1386226b1af957832b8c98142c1a1cf6bda4da57108bfa9194e853bceb9d2e5'
             'SKIP'
             '48eb5d0298fbed4823bd4d5c37a82f681c220d533dee4fcc671f51521ee5464e'
             '6c9002da1f726f40f4e56be2565d343e72b15c20b99f2a2edc55d0e48815ccaf'
